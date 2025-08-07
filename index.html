@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cat Care Tasks</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 1rem;
+      background: #f5f5f5;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .task {
+      background: white;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .task-header strong {
+      font-size: 1.1rem;
+      flex-grow: 1;
+    }
+
+    .field {
+      color: #555;
+    }
+
+    button {
+      padding: 0.4rem 1rem;
+      border: none;
+      background-color: #007bff;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    input[type="date"] {
+      padding: 0.2rem 0.5rem;
+      font-size: 1rem;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Cat Care Tasks</h1>
+  <div id="task-list"></div>
+
+  <script>
+    const STORAGE_KEY = 'cat_care_tasks';
+
+    const tasks = [
+      { name: 'Replace litter', days: 28 },
+      { name: 'Refill litter', days: 14 },
+      { name: 'Wash water dish', days: 14 },
+      { name: 'Give wet food', days: 3 },
+      { name: 'Flea & tick preventative', days: 28 },
+      { name: 'Clip nails', days: 28 },
+      { name: 'Brush fur', days: 15 },
+    ];
+
+    function loadLastDone() {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      tasks.forEach(task => {
+        task.lastDone = stored[task.name] || '';
+      });
+    }
+
+    function saveLastDone() {
+      const toStore = {};
+      tasks.forEach(task => {
+        if (task.lastDone) {
+          toStore[task.name] = task.lastDone;
+        }
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+    }
+
+    function calculateNextDue(lastDoneStr, days) {
+      if (!lastDoneStr) return '-';
+      const lastDoneDate = new Date(lastDoneStr);
+      const nextDue = new Date(lastDoneDate);
+      nextDue.setDate(nextDue.getDate() + days);
+      return nextDue.toLocaleDateString();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('task-list');
+      container.innerHTML = '';
+
+      tasks.forEach(task => {
+        const div = document.createElement('div');
+        div.className = 'task';
+
+        const header = document.createElement('div');
+        header.className = 'task-header';
+
+        const title = document.createElement('strong');
+        title.textContent = task.name;
+        header.appendChild(title);
+
+        // Mark as Complete button
+        const completeBtn = document.createElement('button');
+        completeBtn.textContent = 'Mark as Complete';
+        completeBtn.addEventListener('click', () => {
+          task.lastDone = new Date().toISOString();
+          saveLastDone();
+          renderTasks();
+        });
+        header.appendChild(completeBtn);
+
+        // Change Last Completed button
+        const changeDateBtn = document.createElement('button');
+        changeDateBtn.textContent = 'Change Last Completed';
+        header.appendChild(changeDateBtn);
+
+        // Date picker input (hidden initially)
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.style.display = 'none';
+        if (task.lastDone) {
+          // Format date for input yyyy-mm-dd
+          const d = new Date(task.lastDone);
+          dateInput.value = d.toISOString().substring(0, 10);
+        }
+
+        changeDateBtn.addEventListener('click', () => {
+          dateInput.style.display = 'inline-block';
+          dateInput.focus();
+        });
+
+        dateInput.addEventListener('change', () => {
+          if (dateInput.value) {
+            // Store as ISO string at start of selected day
+            const selectedDate = new Date(dateInput.value);
+            // Set to ISO with zeroed time to keep consistent
+            selectedDate.setHours(0, 0, 0, 0);
+            task.lastDone = selectedDate.toISOString();
+            saveLastDone();
+            renderTasks();
+          }
+        });
+
+        header.appendChild(dateInput);
+
+        div.appendChild(header);
+
+        const lastDoneDiv = document.createElement('div');
+        lastDoneDiv.className = 'field';
+        lastDoneDiv.textContent = `Last Completed: ${task.lastDone ? new Date(task.lastDone).toLocaleDateString() : '-'}`;
+        div.appendChild(lastDoneDiv);
+
+        const nextDueDiv = document.createElement('div');
+        nextDueDiv.className = 'field';
+        nextDueDiv.textContent = `Next Due: ${calculateNextDue(task.lastDone, task.days)}`;
+        div.appendChild(nextDueDiv);
+
+        container.appendChild(div);
+      });
+    }
+
+    loadLastDone();
+    renderTasks();
+  </script>
+</body>
+
+</html>
